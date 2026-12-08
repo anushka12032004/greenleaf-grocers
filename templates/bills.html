@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Bills - GreenLeaf{% endblock %}
+{% block content %}<h1>Bills</h1><p class="sub">{{ 'All recent bills' if g.user['role'] == 'admin' else 'Your recent bills' }} (latest 100)</p>
+<div class="table-wrap"><table><tr><th>Bill</th><th>Date</th><th>Time</th><th>Cashier</th><th class="num">Discount</th><th class="num">Total</th><th></th></tr>
+{% for b in bills %}<tr><td>#{{ b['sale_id'] }}</td><td>{{ b['sale_date'] }}</td><td>{{ b['sale_time'] }}</td><td>{{ b['cashier'] }}</td><td class="num">{{ '%g'|format(b['discount_percent']) }}%</td><td class="num">{{ b['total_amount']|money }}</td><td><a href="{{ url_for('billing.view_bill', sale_id=b['sale_id']) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="7">No bills yet.</td></tr>{% endfor %}</table></div>{% endblock %}

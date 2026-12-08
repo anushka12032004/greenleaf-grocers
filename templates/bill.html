@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Bill #{{ sale['sale_id'] }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px"><h1>GreenLeaf Grocers</h1>
+<p class="sub">Bill #{{ sale['sale_id'] }} &middot; {{ sale['sale_date'] }} {{ sale['sale_time'] }} &middot; Cashier: {{ sale['cashier'] }}</p>
+<table><tr><th>Product</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr>
+{% for it in items %}<tr><td>{{ it['name'] }}</td><td class="num">{{ it['quantity'] }}</td><td class="num">{{ it['price']|money }}</td><td class="num">{{ (it['quantity'] * it['price'])|money }}</td></tr>{% endfor %}
+<tr><td colspan="3" class="num">Subtotal</td><td class="num">{{ sale['subtotal']|money }}</td></tr>
+<tr><td colspan="3" class="num">Discount ({{ '%g'|format(sale['discount_percent']) }}%)</td><td class="num">-{{ (sale['subtotal'] - sale['total_amount'])|money }}</td></tr>
+<tr><td colspan="3" class="num"><b>TOTAL</b></td><td class="num total">{{ sale['total_amount']|money }}</td></tr></table>
+<div class="row noprint" style="margin-top:16px"><button class="btn" onclick="window.print()">Print</button>
+<a class="btn alt" href="{{ url_for('billing.bill_pdf_download', sale_id=sale['sale_id']) }}">Download PDF</a>
+<a class="btn alt" href="{{ url_for('billing.bill_csv_download', sale_id=sale['sale_id']) }}">Download CSV</a>
+<a class="btn alt" href="{{ url_for('billing.new_bill') }}">New bill</a></div></div>{% endblock %}

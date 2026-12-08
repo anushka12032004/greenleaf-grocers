@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}GreenLeaf Grocers{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<header class="topbar"><div class="brand">🌿 GreenLeaf Grocers</div>
+{% if g.user %}<nav>
+{% if g.user['role'] == 'admin' %}<a href="{{ url_for('main.dashboard') }}">Dashboard</a><a href="{{ url_for('products.index') }}">Products</a><a href="{{ url_for('products.suppliers') }}">Suppliers</a>{% endif %}
+<a href="{{ url_for('billing.new_bill') }}">New bill</a><a href="{{ url_for('billing.list_bills') }}">Bills</a>
+{% if g.user['role'] == 'admin' %}<a href="{{ url_for('reports.index') }}">Reports</a>{% else %}<a href="{{ url_for('main.dashboard') }}">Home</a>{% endif %}
+<span class="user">{{ g.user['username'] }} ({{ g.user['role'] }})</span><a href="{{ url_for('auth.logout') }}">Logout</a></nav>{% endif %}</header>
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}
+</main></body></html>

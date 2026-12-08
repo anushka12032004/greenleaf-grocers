@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Reports - GreenLeaf{% endblock %}
+{% block content %}
+<h1>Reports</h1><p class="sub">Pick a date range and switch the charts between revenue and quantity.</p>
+<form method="get" class="row card" style="margin-bottom:16px">
+<div><label>From</label><input type="date" name="start" value="{{ start }}"></div><div><label>To</label><input type="date" name="end" value="{{ end }}"></div>
+<div><label>Chart view</label><select name="metric"><option value="revenue" {{ 'selected' if metric == 'revenue' }}>Revenue</option><option value="quantity" {{ 'selected' if metric == 'quantity' }}>Quantity</option></select></div>
+<button class="btn" type="submit">Apply</button></form>
+<div class="grid kpis">
+<div class="card kpi"><div class="label">Total revenue</div><div class="value">{{ kpis['Total revenue']|money }}</div></div>
+<div class="card kpi"><div class="label">Bills</div><div class="value">{{ kpis['Bills'] }}</div></div>
+<div class="card kpi"><div class="label">Average bill value</div><div class="value">{{ kpis['Average bill value']|money }}</div></div>
+<div class="card kpi"><div class="label">Stock turnover</div><div class="value">{{ kpis['Stock turnover'] }}</div></div>
+<div class="card kpi"><div class="label">Low-stock items</div><div class="value" style="color:#c0392b">{{ kpis['Low-stock items'] }}</div></div>
+<div class="card kpi"><div class="label">Top category share</div><div class="value" style="font-size:20px">{{ kpis['Top category'] }} ({{ kpis['Top category share (%)'] }}%)</div></div></div>
+{% if charts %}
+<div class="grid two" style="margin-top:16px"><div class="card"><div id="c-daily" class="chart"></div></div><div class="card"><div id="c-monthly" class="chart"></div></div>
+<div class="card"><div id="c-top" class="chart"></div></div><div class="card"><div id="c-category" class="chart"></div></div></div>
+<div class="card" style="margin-top:16px"><div id="c-forecast" class="chart"></div></div>
+<script src="{{ url_for('main.plotly_js') }}"></script>
+<script>const C = {{ charts|tojson }}; const ids = {daily: "c-daily", monthly: "c-monthly", top: "c-top", category: "c-category", forecast: "c-forecast"};
+for (const k in ids) Plotly.newPlot(ids[k], C[k].data, C[k].layout, {responsive: true});</script>
+{% else %}<div class="card" style="margin-top:16px">No sales in this date range.</div>{% endif %}
+{% macro table(title, cols, rows, export) %}
+<h2>{{ title }}{% if export %} <a class="btn small alt" href="{{ url_for('reports.export', name=export, start=start, end=end) }}">Download CSV</a>{% endif %}</h2>
+<div class="table-wrap"><table><tr>{% for c in cols %}<th>{{ c[1] }}</th>{% endfor %}</tr>
+{% for r in rows %}<tr>{% for c in cols %}<td>{{ r[c[0]] }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ cols|length }}">Nothing to show.</td></tr>{% endfor %}</table></div>{% endmacro %}
+{{ table("Top 10 products", [("name","Product"),("category","Category"),("units","Units"),("revenue","Revenue")], top, "top") }}
+{{ table("Category-wise sales share", [("category","Category"),("units","Units"),("revenue","Revenue"),("share_pct","Share %")], cats, "category") }}
+{{ table("Monthly sales", [("month","Month"),("bills","Bills"),("units","Units"),("revenue","Revenue")], monthly, "monthly") }}
+{{ table("Daily sales (latest 31 days of the range)", [("date","Date"),("bills","Bills"),("units","Units"),("revenue","Revenue")], daily, "daily") }}
+{{ table("Low-stock report (reorder these)", [("name","Product"),("category","Category"),("stock_qty","Stock"),("reorder_level","Reorder level")], low, "low_stock") }}
+{{ table("Expiry report (within 15 days)", [("name","Product"),("category","Category"),("stock_qty","Stock"),("expiry_date","Expires")], expiring, "expiry") }}
+{{ table("Slow-moving products (no sales in 30 days)", [("name","Product"),("category","Category"),("stock_qty","Stock in hand"),("unit_price","Unit price")], slow, "slow_moving") }}
+{{ table("Sales forecast for the next 7 days", [("date","Date"),("forecast_revenue","Forecast revenue")], forecast, None) }}
+{% endblock %}

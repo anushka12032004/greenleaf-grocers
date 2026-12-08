@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}New bill - GreenLeaf{% endblock %}
+{% block content %}
+<h1>New bill</h1><p class="sub">Add items, set a discount, and save. Stock is deducted automatically.</p>
+<form method="post" class="card" id="billform">
+<div class="row" style="margin-bottom:10px"><div><label>Find a product</label><input id="filter" placeholder="type to filter the product lists" style="width:280px"></div>
+<button type="button" class="btn alt" id="add">+ Add item</button></div>
+<table class="bill-lines" id="lines"><tr><th>Product</th><th>Quantity</th><th class="num">Line total</th><th></th></tr></table>
+<div class="row" style="margin-top:16px;justify-content:space-between;align-items:center">
+<div><label>Discount (%)</label><input name="discount" id="discount" value="{{ posted['discount'] }}" style="width:90px"></div>
+<div style="text-align:right"><div class="sub" id="sub">Subtotal 0.00</div><div class="total" id="total">Total 0.00</div></div></div>
+<div class="row" style="margin-top:14px"><button class="btn" type="submit">Save bill</button></div></form>
+<script>
+const PRODUCTS = {{ products|tojson }}; const POSTED = {{ posted|tojson }};
+const lines = document.getElementById("lines");
+function options(filter, selected) {
+  const f = (filter || "").toLowerCase();
+  return PRODUCTS.filter(p => !f || p.name.toLowerCase().includes(f) || p.category.toLowerCase().includes(f) || String(p.product_id) === String(selected))
+    .map(p => `<option value="${p.product_id}" data-price="${p.unit_price}" ${String(p.product_id) === String(selected) ? "selected" : ""}>${p.name} - ${p.unit_price.toFixed(2)} (stock ${p.stock_qty})</option>`).join("");
+}
+function addRow(id, qty) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><select name="product_id" required><option value="">Choose a product</option>${options(document.getElementById("filter").value, id)}</select></td>
+  <td><input name="quantity" type="number" min="1" value="${qty || 1}" required></td><td class="num line">0.00</td><td><button type="button" class="btn small danger rm">x</button></td>`;
+  lines.appendChild(tr); tr.querySelector(".rm").onclick = () => { tr.remove(); recalc(); };
+  tr.querySelectorAll("select,input").forEach(e => e.oninput = recalc); recalc();
+}
+function recalc() {
+  let sub = 0;
+  lines.querySelectorAll("tr").forEach((tr, i) => { if (!i) return;
+    const sel = tr.querySelector("select"), q = parseInt(tr.querySelector("input").value) || 0;
+    const price = sel.selectedOptions[0] ? parseFloat(sel.selectedOptions[0].dataset.price || 0) : 0;
+    const t = price * Math.max(q, 0); tr.querySelector(".line").textContent = t.toFixed(2); sub += t; });
+  const d = Math.min(Math.max(parseFloat(document.getElementById("discount").value) || 0, 0), 100);
+  document.getElementById("sub").textContent = "Subtotal " + sub.toFixed(2);
+  document.getElementById("total").textContent = "Total " + (sub * (1 - d / 100)).toFixed(2);
+}
+document.getElementById("add").onclick = () => addRow("", 1);
+document.getElementById("discount").oninput = recalc;
+document.getElementById("filter").oninput = () => { lines.querySelectorAll("select").forEach(s => { const cur = s.value; s.innerHTML = '<option value="">Choose a product</option>' + options(document.getElementById("filter").value, cur); }); recalc(); };
+if (POSTED.ids.length) POSTED.ids.forEach((id, i) => addRow(id, POSTED.qtys[i])); else addRow("", 1);
+</script>{% endblock %}

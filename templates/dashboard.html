@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Dashboard - GreenLeaf{% endblock %}
+{% block content %}
+{% if cashier %}
+<h1>Hello, {{ g.user['username'] }}</h1><p class="sub">You can create bills and view your own bills.</p>
+<p><a class="btn" href="{{ url_for('billing.new_bill') }}">Create a new bill</a></p>
+<h2>Your latest bills</h2>
+<div class="table-wrap"><table><tr><th>Bill</th><th>Date</th><th>Time</th><th class="num">Total</th><th></th></tr>
+{% for b in bills %}<tr><td>#{{ b['sale_id'] }}</td><td>{{ b['sale_date'] }}</td><td>{{ b['sale_time'] }}</td><td class="num">{{ b['total_amount']|money }}</td><td><a href="{{ url_for('billing.view_bill', sale_id=b['sale_id']) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="5">No bills yet.</td></tr>{% endfor %}</table></div>
+{% else %}
+<h1>Dashboard</h1><p class="sub">Last 30 days, plus today's numbers</p>
+<div class="grid kpis">
+<div class="card kpi"><div class="label">Total revenue (30 days)</div><div class="value">{{ kpis['Total revenue']|money }}</div></div>
+<div class="card kpi"><div class="label">Average bill value</div><div class="value">{{ kpis['Average bill value']|money }}</div></div>
+<div class="card kpi"><div class="label">Today's revenue / bills</div><div class="value">{{ today_revenue|money }} / {{ today_bills }}</div></div>
+<div class="card kpi"><div class="label">Low-stock items</div><div class="value" style="color:#c0392b">{{ kpis['Low-stock items'] }}</div></div>
+<div class="card kpi"><div class="label">Top category</div><div class="value" style="font-size:20px">{{ kpis['Top category'] }} ({{ kpis['Top category share (%)'] }}%)</div></div>
+</div>
+{% if chart %}<h2>Revenue trend</h2><div class="card"><div id="chart" class="chart"></div></div>{% endif %}
+<div class="grid two">
+<div><h2>Low-stock alerts</h2><div class="table-wrap"><table><tr><th>Product</th><th class="num">Stock</th><th class="num">Reorder at</th></tr>
+{% for r in low %}<tr><td>{{ r['name'] }}</td><td class="num"><span class="badge low">{{ r['stock_qty'] }}</span></td><td class="num">{{ r['reorder_level'] }}</td></tr>{% else %}<tr><td colspan="3">Nothing to reorder.</td></tr>{% endfor %}</table></div></div>
+<div><h2>Expiring within 15 days</h2><div class="table-wrap"><table><tr><th>Product</th><th class="num">Stock</th><th>Expires</th></tr>
+{% for r in expiring %}<tr><td>{{ r['name'] }}</td><td class="num">{{ r['stock_qty'] }}</td><td><span class="badge warn">{{ r['expiry_date'] }}</span></td></tr>{% else %}<tr><td colspan="3">No items expiring soon.</td></tr>{% endfor %}</table></div></div>
+</div>
+<h2>Latest bills</h2>
+<div class="table-wrap"><table><tr><th>Bill</th><th>Date</th><th>Cashier</th><th class="num">Total</th><th></th></tr>
+{% for b in bills %}<tr><td>#{{ b['sale_id'] }}</td><td>{{ b['sale_date'] }} {{ b['sale_time'] }}</td><td>{{ b['cashier'] }}</td><td class="num">{{ b['total_amount']|money }}</td><td><a href="{{ url_for('billing.view_bill', sale_id=b['sale_id']) }}">Open</a></td></tr>{% endfor %}</table></div>
+{% if chart %}<script src="{{ url_for('main.plotly_js') }}"></script><script>const f = {{ chart|tojson }}; Plotly.newPlot("chart", f.data, f.layout, {responsive: true});</script>{% endif %}
+{% endif %}
+{% endblock %}

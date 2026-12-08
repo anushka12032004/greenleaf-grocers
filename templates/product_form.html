@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit' if editing else 'Add' }} product{% endblock %}
+{% block content %}
+<h1>{{ 'Edit product' if editing else 'Add product' }}</h1><p class="sub">Prices must be above 0. Stock and reorder level cannot be negative.</p>
+<form method="post" class="form card">
+<div><label>Name</label><input name="name" value="{{ product['name'] or '' }}" required style="width:100%"></div>
+<div><label>Category</label><input name="category" value="{{ product['category'] or '' }}" required style="width:100%"></div>
+<div class="row"><div><label>Unit price</label><input name="unit_price" value="{{ product['unit_price'] if product['unit_price'] is not none else '' }}" required></div>
+<div><label>Stock quantity</label><input name="stock_qty" value="{{ product['stock_qty'] if product['stock_qty'] is not none else 0 }}"></div>
+<div><label>Reorder level</label><input name="reorder_level" value="{{ product['reorder_level'] if product['reorder_level'] is not none else 10 }}"></div></div>
+<div class="row"><div><label>Expiry date (YYYY-MM-DD)</label><input name="expiry_date" value="{{ product['expiry_date'] or '' }}" placeholder="optional"></div>
+<div><label>Supplier</label><select name="supplier_id"><option value="">None</option>{% for s in suppliers %}<option value="{{ s['supplier_id'] }}" {{ 'selected' if product['supplier_id']|string == s['supplier_id']|string }}>{{ s['name'] }}</option>{% endfor %}</select></div></div>
+<div class="row"><button class="btn" type="submit">Save</button><a class="btn alt" href="{{ url_for('products.index') }}">Cancel</a></div>
+</form>{% endblock %}
